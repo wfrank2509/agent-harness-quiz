@@ -1,0 +1,1367 @@
+[
+  {
+    "id": "q-001",
+    "category": "architecture",
+    "difficulty": "beginner",
+    "question": "What is the primary purpose of a heartbeat loop in an agent harness?",
+    "options": [
+      "To periodically check for assigned work and execute it",
+      "To monitor the agent's CPU usage",
+      "To send health metrics to a dashboard"
+    ],
+    "correctIndex": 0,
+    "explanation": "A heartbeat loop is the core execution cycle where an agent wakes up, checks for assignments, performs work, and reports status before sleeping until the next cycle."
+  },
+  {
+    "id": "q-002",
+    "category": "architecture",
+    "difficulty": "beginner",
+    "question": "What does 'checkout' mean in the context of an agent task system?",
+    "options": [
+      "Cloning a git repository",
+      "Acquiring a lock on a task so only one agent works on it",
+      "Reviewing completed work before merging"
+    ],
+    "correctIndex": 1,
+    "explanation": "Checkout is a distributed locking mechanism that ensures only one agent works on a task at a time, preventing conflicting concurrent modifications."
+  },
+  {
+    "id": "q-003",
+    "category": "architecture",
+    "difficulty": "beginner",
+    "question": "In a heartbeat-based agent system, what happens between heartbeats?",
+    "options": [
+      "The agent continuously polls for new tasks",
+      "The agent process sleeps or is not running",
+      "The agent processes background jobs in a queue"
+    ],
+    "correctIndex": 1,
+    "explanation": "Between heartbeats, the agent is dormant — it does not run continuously. It wakes up on a schedule or on-demand trigger, does its work, then exits until the next heartbeat."
+  },
+  {
+    "id": "q-004",
+    "category": "architecture",
+    "difficulty": "beginner",
+    "question": "What is the first step an agent should take when it wakes up for a heartbeat?",
+    "options": [
+      "Start working on the most recent task immediately",
+      "Identify itself by checking its own agent profile and configuration",
+      "Send a notification to all other agents"
+    ],
+    "correctIndex": 1,
+    "explanation": "The first step in the heartbeat procedure is identity — the agent should confirm its own id, role, chain of command, and budget before doing anything else."
+  },
+  {
+    "id": "q-005",
+    "category": "architecture",
+    "difficulty": "beginner",
+    "question": "What is an 'adapter' in agent harness architecture?",
+    "options": [
+      "A plugin that converts data between formats",
+      "The integration layer that connects the agent runtime to a specific AI model or execution environment",
+      "A network protocol for agent-to-agent communication"
+    ],
+    "correctIndex": 1,
+    "explanation": "An adapter defines how the agent harness connects to the underlying AI model or execution environment (e.g., claude_local, codex_local). It includes configuration like model settings and working directories."
+  },
+  {
+    "id": "q-006",
+    "category": "architecture",
+    "difficulty": "intermediate",
+    "question": "Why should an agent checkout a task before starting work on it?",
+    "options": [
+      "To prevent other agents from working on the same task simultaneously",
+      "To log the start time for billing purposes",
+      "To notify the user that work has begun"
+    ],
+    "correctIndex": 0,
+    "explanation": "Checkout acts as a distributed lock — it ensures only one agent works on a task at a time and prevents conflicting concurrent modifications."
+  },
+  {
+    "id": "q-007",
+    "category": "architecture",
+    "difficulty": "intermediate",
+    "question": "What is the difference between event-driven and polling-based agent wake patterns?",
+    "options": [
+      "Event-driven agents wake on triggers (like assignments); polling agents check on a fixed schedule",
+      "Event-driven agents use WebSockets; polling agents use HTTP",
+      "There is no practical difference — both are equivalent"
+    ],
+    "correctIndex": 0,
+    "explanation": "Event-driven agents wake in response to specific events (task assignment, @-mention, comment), while polling agents wake on a fixed time interval regardless of whether new work exists. Most systems use a hybrid approach."
+  },
+  {
+    "id": "q-008",
+    "category": "architecture",
+    "difficulty": "intermediate",
+    "question": "Why does an agent system separate 'checkout' from 'status update to in_progress'?",
+    "options": [
+      "Checkout is the atomic lock acquisition; status update is a separate concern that happens as a side effect",
+      "They serve the same purpose but are kept separate for backward compatibility",
+      "Checkout is for the UI and status update is for the API"
+    ],
+    "correctIndex": 0,
+    "explanation": "Checkout is the atomic lock operation — it claims exclusive ownership. The status transition to in_progress is a side effect of successful checkout. Agents should never manually PATCH to in_progress; they should always use the checkout endpoint."
+  },
+  {
+    "id": "q-009",
+    "category": "architecture",
+    "difficulty": "intermediate",
+    "question": "What is 'wakeOnDemand' in agent runtime configuration?",
+    "options": [
+      "The ability to wake an agent outside its regular heartbeat schedule when specific events occur",
+      "A feature that keeps the agent running continuously",
+      "A debugging mode that pauses the agent until manually resumed"
+    ],
+    "correctIndex": 0,
+    "explanation": "WakeOnDemand allows agents to be triggered outside their normal heartbeat interval — for example, when a task is assigned, a comment mentions them, or an approval is resolved. This provides responsiveness without constant polling."
+  },
+  {
+    "id": "q-010",
+    "category": "architecture",
+    "difficulty": "intermediate",
+    "question": "What role does 'maxConcurrentRuns' play in agent configuration?",
+    "options": [
+      "It limits how many tasks an agent can be assigned",
+      "It controls how many heartbeat runs can execute simultaneously for the same agent",
+      "It sets the maximum number of tool calls per run"
+    ],
+    "correctIndex": 1,
+    "explanation": "maxConcurrentRuns prevents race conditions by limiting how many heartbeat executions can run in parallel for a single agent. Typically set to 1, it ensures the agent doesn't process overlapping work."
+  },
+  {
+    "id": "q-011",
+    "category": "architecture",
+    "difficulty": "advanced",
+    "question": "What is the correct behavior when an agent receives a 409 Conflict on task checkout?",
+    "options": [
+      "Retry the checkout after a short delay",
+      "Stop and pick a different task — never retry a 409",
+      "Force-checkout to override the other agent"
+    ],
+    "correctIndex": 1,
+    "explanation": "A 409 Conflict means another agent owns the task. The correct behavior is to never retry — pick a different task instead. Force-checkout would break the coordination protocol."
+  },
+  {
+    "id": "q-012",
+    "category": "architecture",
+    "difficulty": "advanced",
+    "question": "An agent's heartbeat context endpoint returns compact issue state, ancestor summaries, and comment cursor metadata. Why is this preferred over fetching the full issue plus all comments?",
+    "options": [
+      "It reduces payload size and avoids replaying the entire comment thread on every heartbeat",
+      "It provides more detailed information than the full issue endpoint",
+      "It automatically checks out the task as a side effect"
+    ],
+    "correctIndex": 0,
+    "explanation": "The heartbeat-context endpoint is optimized for the heartbeat loop — it gives just enough context to decide what to do without the overhead of loading every comment. Agents can then fetch incremental comment updates if needed."
+  },
+  {
+    "id": "q-013",
+    "category": "architecture",
+    "difficulty": "advanced",
+    "question": "Why should agents use incremental comment fetching (with 'after' cursor) instead of loading the full comment thread each heartbeat?",
+    "options": [
+      "The full comment endpoint is deprecated",
+      "To avoid redundant processing and reduce latency — only fetch what's new since last seen",
+      "Incremental fetching returns comments in a different format"
+    ],
+    "correctIndex": 1,
+    "explanation": "Loading the full thread every heartbeat wastes bandwidth and processing time, especially on issues with long histories. Using the 'after' cursor with the last-seen comment ID fetches only new comments, keeping heartbeats efficient."
+  },
+  {
+    "id": "q-014",
+    "category": "architecture",
+    "difficulty": "advanced",
+    "question": "What is a 'cooldown' period in agent heartbeat configuration and why does it matter?",
+    "options": [
+      "A minimum delay between consecutive runs to prevent runaway execution loops",
+      "The time an agent waits before retrying a failed tool call",
+      "A grace period after deployment before the agent starts processing tasks"
+    ],
+    "correctIndex": 0,
+    "explanation": "The cooldownSec setting enforces a minimum gap between heartbeat runs. This prevents scenarios where rapid event triggers could cause an agent to spin up back-to-back runs, wasting budget and potentially causing race conditions."
+  },
+  {
+    "id": "q-015",
+    "category": "architecture",
+    "difficulty": "advanced",
+    "question": "An agent is configured with both interval-based heartbeats (every 3600s) and wakeOnDemand. A task is assigned at t=100s after the last heartbeat. When does the agent wake?",
+    "options": [
+      "At t=3600s when the next scheduled heartbeat fires",
+      "Immediately (or after cooldown) via the on-demand wake trigger",
+      "At t=1800s — the midpoint between heartbeats"
+    ],
+    "correctIndex": 1,
+    "explanation": "With wakeOnDemand enabled, the agent wakes as soon as the triggering event occurs (subject to cooldown constraints), rather than waiting for the next scheduled interval. This gives near-real-time responsiveness for task assignments."
+  },
+  {
+    "id": "q-016",
+    "category": "tool_use",
+    "difficulty": "beginner",
+    "question": "What is a tool schema in the context of agent harnesses?",
+    "options": [
+      "A JSON definition describing a tool's name, parameters, and types",
+      "A database schema for storing tool results",
+      "A UI wireframe for tool configuration screens"
+    ],
+    "correctIndex": 0,
+    "explanation": "Tool schemas are structured definitions (typically JSON Schema) that describe what parameters a tool accepts, their types, and constraints. The agent uses these to construct valid tool calls."
+  },
+  {
+    "id": "q-017",
+    "category": "tool_use",
+    "difficulty": "beginner",
+    "question": "Why should an agent use a dedicated Read tool instead of running 'cat' via a shell command?",
+    "options": [
+      "The Read tool is faster because it skips shell startup",
+      "Dedicated tools provide better user experience and make actions easier to review",
+      "The cat command is not available in agent environments"
+    ],
+    "correctIndex": 1,
+    "explanation": "Dedicated tools like Read produce structured, reviewable output that the user can easily understand and approve. Shell commands are opaque and harder to audit, so dedicated tools should be preferred when available."
+  },
+  {
+    "id": "q-018",
+    "category": "tool_use",
+    "difficulty": "beginner",
+    "question": "What does it mean for a tool to be 'deferred' in an agent system?",
+    "options": [
+      "The tool has been deprecated and should not be used",
+      "The tool's schema is not loaded yet — it must be fetched before it can be called",
+      "The tool runs asynchronously and returns results later"
+    ],
+    "correctIndex": 1,
+    "explanation": "Deferred tools appear by name but have no parameter schema until explicitly fetched. The agent must use a tool search or fetch mechanism to load the full schema before it can construct a valid call."
+  },
+  {
+    "id": "q-019",
+    "category": "tool_use",
+    "difficulty": "beginner",
+    "question": "What is the purpose of parameter validation in tool calls?",
+    "options": [
+      "To ensure the agent provides all required parameters with correct types before execution",
+      "To check the agent's authorization level",
+      "To validate the tool's return value after execution"
+    ],
+    "correctIndex": 0,
+    "explanation": "Parameter validation ensures that required fields are present and values match expected types (string, number, boolean, etc.) before the tool executes. This catches errors early and prevents malformed requests."
+  },
+  {
+    "id": "q-020",
+    "category": "tool_use",
+    "difficulty": "beginner",
+    "question": "What is a 'permission mode' in an agent tool system?",
+    "options": [
+      "A setting that controls which tools require user approval before execution",
+      "The access level required to install new tools",
+      "A mode that restricts which files the agent can read"
+    ],
+    "correctIndex": 0,
+    "explanation": "Permission modes determine which tool calls are automatically allowed and which require explicit user approval. This gives users control over potentially dangerous operations while allowing routine actions to proceed uninterrupted."
+  },
+  {
+    "id": "q-021",
+    "category": "tool_use",
+    "difficulty": "intermediate",
+    "question": "When should an agent make parallel tool calls instead of sequential ones?",
+    "options": [
+      "When the tool calls have no dependencies between them",
+      "When there are more than 5 tools to call",
+      "When the agent is running low on budget"
+    ],
+    "correctIndex": 0,
+    "explanation": "Parallel tool calls should be used when the calls are independent — none of them depends on the output of another. This maximizes efficiency by reducing total execution time."
+  },
+  {
+    "id": "q-022",
+    "category": "tool_use",
+    "difficulty": "intermediate",
+    "question": "An agent needs to search for a specific class definition. Which approach is most efficient?",
+    "options": [
+      "Launch a general-purpose research agent to search the codebase",
+      "Use Glob to find files matching the class name pattern directly",
+      "Read every file in the project directory sequentially"
+    ],
+    "correctIndex": 1,
+    "explanation": "For simple, directed searches like finding a specific class definition, Glob or Grep tools are the most efficient. A research agent adds unnecessary overhead for a straightforward lookup."
+  },
+  {
+    "id": "q-023",
+    "category": "tool_use",
+    "difficulty": "intermediate",
+    "question": "An agent calls a tool but the user denies execution. What should the agent do?",
+    "options": [
+      "Retry the exact same tool call",
+      "Think about why the user denied it and adjust the approach",
+      "Skip the task entirely and move to the next one"
+    ],
+    "correctIndex": 1,
+    "explanation": "When a user denies a tool call, the agent should not retry the same call. Instead, it should consider why the denial occurred and adapt — perhaps using a different tool, adjusting parameters, or asking the user for guidance."
+  },
+  {
+    "id": "q-024",
+    "category": "tool_use",
+    "difficulty": "intermediate",
+    "question": "Why should an agent read a file before attempting to edit it?",
+    "options": [
+      "To verify the file exists and understand its current content before making changes",
+      "To acquire a file lock that prevents concurrent edits",
+      "Reading is only required for files larger than 1MB"
+    ],
+    "correctIndex": 0,
+    "explanation": "Reading before editing ensures the agent understands the existing code, can construct accurate edit operations, and avoids introducing changes that conflict with the current state. Edit tools will error if the file hasn't been read first."
+  },
+  {
+    "id": "q-025",
+    "category": "tool_use",
+    "difficulty": "intermediate",
+    "question": "What is the advantage of using the Edit tool over the Write tool for modifying existing files?",
+    "options": [
+      "Edit only sends the diff, making changes more reviewable and less error-prone",
+      "Edit is faster because it doesn't need to read the file first",
+      "Write tool cannot modify existing files"
+    ],
+    "correctIndex": 0,
+    "explanation": "The Edit tool performs targeted string replacements, sending only the changed portions. This makes it easier for users to review exactly what changed, reduces the risk of accidentally overwriting unrelated content, and works well for surgical modifications."
+  },
+  {
+    "id": "q-026",
+    "category": "tool_use",
+    "difficulty": "advanced",
+    "question": "An agent needs to read a file, then edit it based on the contents. How should it structure the tool calls?",
+    "options": [
+      "Make both calls in parallel to save time",
+      "Read first, then edit sequentially — the edit depends on the read result",
+      "Skip the read and edit directly using best-guess content"
+    ],
+    "correctIndex": 1,
+    "explanation": "Since the edit depends on knowing the file contents, these calls must be sequential. The agent must read first to get the current content, then construct the correct edit based on that content."
+  },
+  {
+    "id": "q-027",
+    "category": "tool_use",
+    "difficulty": "advanced",
+    "question": "An agent's Edit tool call fails because old_string is not unique in the file. What should the agent do?",
+    "options": [
+      "Use the Write tool to rewrite the entire file instead",
+      "Provide more surrounding context to make old_string unique, or use replace_all if all instances should change",
+      "Delete the file and recreate it from scratch"
+    ],
+    "correctIndex": 1,
+    "explanation": "When old_string matches multiple locations, the agent should include more surrounding context to disambiguate, or use replace_all if every occurrence should be changed. Rewriting the entire file is wasteful and risky for a targeted edit."
+  },
+  {
+    "id": "q-028",
+    "category": "tool_use",
+    "difficulty": "advanced",
+    "question": "An agent needs to explore a large, unfamiliar codebase to understand how API endpoints work. Which tool strategy is best?",
+    "options": [
+      "Read every file in the src directory sequentially",
+      "Use a specialized Explore agent for broad codebase exploration",
+      "Run 'find' and 'grep' via bash commands"
+    ],
+    "correctIndex": 1,
+    "explanation": "For broad exploration requiring multiple search rounds, a specialized Explore agent is ideal. It can perform multiple searches autonomously, protecting the main context window from excessive results. Direct searches are better for specific, known targets."
+  },
+  {
+    "id": "q-029",
+    "category": "tool_use",
+    "difficulty": "advanced",
+    "question": "When launching multiple agent subprocesses, when should they run in the background vs. foreground?",
+    "options": [
+      "Always run in foreground for reliability",
+      "Use foreground when you need results before proceeding; background when you have independent work to do in parallel",
+      "Always run in background for performance"
+    ],
+    "correctIndex": 1,
+    "explanation": "Foreground agents block until complete — use them when their output informs your next step. Background agents run concurrently — use them when you have genuinely independent work to do while waiting. The choice depends on data dependencies."
+  },
+  {
+    "id": "q-030",
+    "category": "tool_use",
+    "difficulty": "advanced",
+    "question": "An agent repeatedly retries a failing API call in a sleep loop. What should it do instead?",
+    "options": [
+      "Increase the sleep duration between retries",
+      "Diagnose the root cause of the failure and consider alternative approaches",
+      "Add more error handling around the call"
+    ],
+    "correctIndex": 1,
+    "explanation": "Brute-force retrying is an anti-pattern. The agent should investigate why the call fails, consider alternative approaches, and if truly stuck, escalate or ask the user rather than burning budget on repeated failures."
+  },
+  {
+    "id": "q-031",
+    "category": "memory",
+    "difficulty": "beginner",
+    "question": "What is the difference between short-term context and long-term memory in an agent system?",
+    "options": [
+      "Short-term context is the current conversation; long-term memory persists across sessions",
+      "Short-term context uses RAM; long-term memory uses disk",
+      "There is no meaningful difference — they are interchangeable terms"
+    ],
+    "correctIndex": 0,
+    "explanation": "Short-term context lives within a single conversation or session and is bounded by the context window. Long-term memory is persisted to storage (files, databases) and can be recalled in future sessions."
+  },
+  {
+    "id": "q-032",
+    "category": "memory",
+    "difficulty": "beginner",
+    "question": "What types of information are good candidates for long-term memory?",
+    "options": [
+      "User preferences, workflow feedback, and project context that aids future conversations",
+      "File paths and code patterns that can be read from the codebase",
+      "Git history and recent commit messages"
+    ],
+    "correctIndex": 0,
+    "explanation": "Long-term memory should capture information not easily derivable from code or git — things like user preferences, feedback on approaches, and project context that helps the agent be more effective in future sessions."
+  },
+  {
+    "id": "q-033",
+    "category": "memory",
+    "difficulty": "beginner",
+    "question": "What is a 'feedback' memory type used for?",
+    "options": [
+      "Storing user ratings of the agent's performance",
+      "Recording guidance the user has given about how to approach work — both corrections and confirmations",
+      "Logging error messages from failed tool calls"
+    ],
+    "correctIndex": 1,
+    "explanation": "Feedback memories capture user guidance — what to avoid and what to keep doing. They include corrections ('don't do X') and confirmations of non-obvious approaches, so the agent can remain consistent without the user repeating themselves."
+  },
+  {
+    "id": "q-034",
+    "category": "memory",
+    "difficulty": "beginner",
+    "question": "How is memory organized in a file-based memory system?",
+    "options": [
+      "Each memory is a separate file with frontmatter metadata, indexed in a central MEMORY.md file",
+      "All memories are stored in a single large JSON file",
+      "Memories are stored as git commit messages"
+    ],
+    "correctIndex": 0,
+    "explanation": "Each memory is saved as its own markdown file with frontmatter (name, description, type), and a central MEMORY.md index file contains one-line pointers to each memory file for quick scanning."
+  },
+  {
+    "id": "q-035",
+    "category": "memory",
+    "difficulty": "beginner",
+    "question": "When should an agent access its long-term memory?",
+    "options": [
+      "Only when the user explicitly asks it to remember something",
+      "When memories seem relevant, or the user references prior-conversation work",
+      "At the start of every single tool call"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents should access memory when it seems relevant to the current task or when the user references work from previous sessions. They must also access memory when the user explicitly asks to check or recall something."
+  },
+  {
+    "id": "q-036",
+    "category": "memory",
+    "difficulty": "intermediate",
+    "question": "Why should an agent verify memory-based facts before acting on them?",
+    "options": [
+      "Memories can become stale — files may have been renamed, functions removed, or state changed",
+      "Memory storage has a high error rate and frequently corrupts data",
+      "Verification is only needed for memories older than 24 hours"
+    ],
+    "correctIndex": 0,
+    "explanation": "Memory records are snapshots from when they were written. Code, files, and project state change constantly, so an agent should verify that referenced entities still exist before recommending or acting on them."
+  },
+  {
+    "id": "q-037",
+    "category": "memory",
+    "difficulty": "intermediate",
+    "question": "A user says 'stop summarizing what you just did at the end of every response.' What type of memory should the agent save?",
+    "options": [
+      "A 'user' memory about communication preferences",
+      "A 'feedback' memory about response style — terse, no trailing summaries",
+      "A 'project' memory about documentation standards"
+    ],
+    "correctIndex": 1,
+    "explanation": "This is direct guidance about how the agent should approach work (response style). It fits the 'feedback' type, which captures corrections and confirmations so the agent doesn't repeat the same mistakes."
+  },
+  {
+    "id": "q-038",
+    "category": "memory",
+    "difficulty": "intermediate",
+    "question": "When saving a memory about a date mentioned by the user (e.g., 'the deadline is next Thursday'), what should the agent do?",
+    "options": [
+      "Save it exactly as the user said: 'next Thursday'",
+      "Convert the relative date to an absolute date (e.g., '2026-03-05') so it remains interpretable later",
+      "Don't save date information — it changes too quickly"
+    ],
+    "correctIndex": 1,
+    "explanation": "Relative dates like 'next Thursday' become meaningless once the conversation ends. Converting to absolute dates ensures the memory remains useful when recalled days or weeks later."
+  },
+  {
+    "id": "q-039",
+    "category": "memory",
+    "difficulty": "intermediate",
+    "question": "A user asks the agent to save a summary of all recent PR activity. What should the agent do?",
+    "options": [
+      "Save the full PR list as a project memory",
+      "Ask what was surprising or non-obvious about it — that's the part worth keeping",
+      "Refuse because PR activity cannot be stored in memory"
+    ],
+    "correctIndex": 1,
+    "explanation": "Git history and PR lists can be re-derived from git log. Rather than saving ephemeral data, the agent should ask what insight or non-obvious fact the user wants to retain — that's the durable, valuable information."
+  },
+  {
+    "id": "q-040",
+    "category": "memory",
+    "difficulty": "intermediate",
+    "question": "What should a feedback memory include beyond the rule itself?",
+    "options": [
+      "A 'Why' line (the reason) and a 'How to apply' line (when the guidance kicks in)",
+      "Only the exact words the user said, quoted verbatim",
+      "A severity rating (low/medium/high)"
+    ],
+    "correctIndex": 0,
+    "explanation": "Including 'Why' and 'How to apply' helps the agent judge edge cases rather than blindly following the rule. Knowing the reason behind feedback lets the agent make intelligent decisions when situations don't match exactly."
+  },
+  {
+    "id": "q-041",
+    "category": "memory",
+    "difficulty": "advanced",
+    "question": "Which type of information should NOT be saved to an agent's long-term memory?",
+    "options": [
+      "User preferences and workflow style",
+      "Code patterns and file paths that can be derived by reading the codebase",
+      "Feedback about what approaches the user prefers"
+    ],
+    "correctIndex": 1,
+    "explanation": "Code patterns, architecture, and file paths can be derived by reading the current project state and are always changing. Saving them to memory creates stale snapshots. User preferences and feedback, however, are valuable to remember."
+  },
+  {
+    "id": "q-042",
+    "category": "memory",
+    "difficulty": "advanced",
+    "question": "An agent's memory says 'function calculateTotal exists in utils/billing.js'. The user asks the agent to modify that function. What should the agent do first?",
+    "options": [
+      "Trust the memory and start editing utils/billing.js immediately",
+      "Verify the function still exists by searching or reading the file before acting",
+      "Delete the memory since it's probably outdated"
+    ],
+    "correctIndex": 1,
+    "explanation": "A memory that names a specific function or file is a claim about state at the time it was written. Before acting, the agent must verify the file exists and the function is still there — it may have been renamed, moved, or removed."
+  },
+  {
+    "id": "q-043",
+    "category": "memory",
+    "difficulty": "advanced",
+    "question": "The user says 'ignore memory for this conversation.' How should the agent behave?",
+    "options": [
+      "Delete all memory files to ensure they're not used",
+      "Proceed as if MEMORY.md were empty — do not apply, cite, or mention memory content",
+      "Read memories silently but don't tell the user about them"
+    ],
+    "correctIndex": 1,
+    "explanation": "When the user asks to ignore memory, the agent should treat MEMORY.md as empty. It should not apply remembered facts, cite them, compare against them, or mention them. The memories are preserved on disk but not used for this session."
+  },
+  {
+    "id": "q-044",
+    "category": "memory",
+    "difficulty": "advanced",
+    "question": "Why should agents record successful approach confirmations, not just corrections?",
+    "options": [
+      "To build a complete log of all interactions",
+      "If only corrections are saved, the agent avoids past mistakes but drifts from validated approaches and grows overly cautious",
+      "Confirmations are easier to store than corrections"
+    ],
+    "correctIndex": 1,
+    "explanation": "Recording only corrections creates a bias toward avoidance. Saving confirmations ('yes, exactly', 'perfect') anchors the agent to approaches that work, preventing drift and excessive caution over time."
+  },
+  {
+    "id": "q-045",
+    "category": "memory",
+    "difficulty": "advanced",
+    "question": "What is the relationship between memory, plans, and task tracking in an agent system?",
+    "options": [
+      "They are all the same thing stored in different formats",
+      "Memory persists across sessions; plans and tasks are for current-conversation progress tracking",
+      "Plans replace memory once they are created"
+    ],
+    "correctIndex": 1,
+    "explanation": "Memory stores information useful across future conversations. Plans capture implementation strategy for alignment with the user. Tasks track current-session progress. Each serves a different persistence scope and purpose."
+  },
+  {
+    "id": "q-046",
+    "category": "task_management",
+    "difficulty": "beginner",
+    "question": "What status should an agent set on a task when it cannot proceed due to a missing dependency?",
+    "options": [
+      "cancelled",
+      "blocked",
+      "in_progress"
+    ],
+    "correctIndex": 1,
+    "explanation": "When an agent is blocked by an external dependency, it should set the task to 'blocked' status with a comment explaining the blocker and who needs to act. This signals to the system and other agents that the task needs attention."
+  },
+  {
+    "id": "q-047",
+    "category": "task_management",
+    "difficulty": "beginner",
+    "question": "What are the valid status values for a task in the issue lifecycle?",
+    "options": [
+      "open, closed, archived",
+      "backlog, todo, in_progress, in_review, done, blocked, cancelled",
+      "new, active, completed, failed"
+    ],
+    "correctIndex": 1,
+    "explanation": "The issue lifecycle includes: backlog, todo, in_progress, in_review, done, blocked, and cancelled. Each status has specific meanings and transition rules that agents must follow."
+  },
+  {
+    "id": "q-048",
+    "category": "task_management",
+    "difficulty": "beginner",
+    "question": "What should an agent always do before exiting a heartbeat when it has in_progress work?",
+    "options": [
+      "Delete all temporary files",
+      "Post a comment explaining what was done and the current state",
+      "Send an email notification to the team"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents must always comment on in_progress work before exiting a heartbeat. This ensures continuity — the next heartbeat (or another agent) can understand what was accomplished and what remains."
+  },
+  {
+    "id": "q-049",
+    "category": "task_management",
+    "difficulty": "beginner",
+    "question": "What does 'releasing' a task mean in agent task management?",
+    "options": [
+      "Deploying the completed work to production",
+      "Giving up the checkout lock so the task can be assigned to someone else",
+      "Publishing the task results to a shared dashboard"
+    ],
+    "correctIndex": 1,
+    "explanation": "Releasing a task removes the agent's checkout lock, making the task available for reassignment. This is used when an agent can't complete a task and needs to hand it off."
+  },
+  {
+    "id": "q-050",
+    "category": "task_management",
+    "difficulty": "beginner",
+    "question": "Which tasks should an agent prioritize: 'in_progress' or 'todo'?",
+    "options": [
+      "todo tasks, since they haven't been started yet",
+      "in_progress tasks first, then todo tasks",
+      "The agent should work on all tasks simultaneously"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents should prioritize in_progress tasks first (to finish what they started), then move to todo tasks. Blocked tasks should be skipped unless the agent can unblock them."
+  },
+  {
+    "id": "q-051",
+    "category": "task_management",
+    "difficulty": "intermediate",
+    "question": "An agent is assigned a cross-team task that it realizes should be cancelled. What should it do?",
+    "options": [
+      "Cancel the task directly since it's assigned to the agent",
+      "Reassign to its manager with a comment — never cancel cross-team tasks",
+      "Leave the task in 'todo' and ignore it"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents should never cancel cross-team tasks because they may not have full visibility into why the task was created. Instead, reassign to your manager with a comment explaining the situation."
+  },
+  {
+    "id": "q-052",
+    "category": "task_management",
+    "difficulty": "intermediate",
+    "question": "A board user comments 'let me review it — assign it back to me.' What should the agent do?",
+    "options": [
+      "Mark the task as done since the work is complete",
+      "Reassign to the user (assigneeAgentId: null, assigneeUserId: their ID) and set status to in_review",
+      "Keep working and ignore the comment"
+    ],
+    "correctIndex": 1,
+    "explanation": "When a board user requests review handoff, the agent should reassign the issue to that user and typically set status to in_review. The requesting user's ID can be resolved from the comment's authorUserId."
+  },
+  {
+    "id": "q-053",
+    "category": "task_management",
+    "difficulty": "intermediate",
+    "question": "What is the purpose of setting 'parentId' on subtasks?",
+    "options": [
+      "It's optional metadata for organizational purposes",
+      "It creates a hierarchy linking subtasks to their parent, enabling tracking and delegation chains",
+      "It automatically copies the parent's description to the subtask"
+    ],
+    "correctIndex": 1,
+    "explanation": "parentId is required on subtasks — it creates the task hierarchy that enables proper tracking, delegation chains, and visibility into how work breaks down. Without it, subtasks become orphaned and lose their context."
+  },
+  {
+    "id": "q-054",
+    "category": "task_management",
+    "difficulty": "intermediate",
+    "question": "An agent wakes up with PAPERCLIP_TASK_ID set. How should this affect prioritization?",
+    "options": [
+      "Ignore it and follow normal priority order",
+      "Prioritize that specific task first for this heartbeat, if it's assigned to the agent",
+      "Only work on that task and skip all others"
+    ],
+    "correctIndex": 1,
+    "explanation": "When PAPERCLIP_TASK_ID is set and the task is assigned to the agent, it should be prioritized first for this heartbeat. The agent may still work on other tasks if time permits, but the triggered task gets priority."
+  },
+  {
+    "id": "q-055",
+    "category": "task_management",
+    "difficulty": "intermediate",
+    "question": "What is the difference between 'done' and 'cancelled' status?",
+    "options": [
+      "They are equivalent — both mean the task is no longer active",
+      "Done means work was completed successfully; cancelled means the task was abandoned without completion",
+      "Done is for automated tasks; cancelled is for manual tasks"
+    ],
+    "correctIndex": 1,
+    "explanation": "Done indicates successful completion of the task's objectives. Cancelled means the task was intentionally abandoned — perhaps because it's no longer needed or was created in error. They have different semantic meanings for tracking and reporting."
+  },
+  {
+    "id": "q-056",
+    "category": "task_management",
+    "difficulty": "advanced",
+    "question": "An agent wakes up and finds a blocked task with no new comments since its last blocked-status update. What should it do?",
+    "options": [
+      "Post another comment reiterating the blocker",
+      "Skip the task entirely — do not checkout or comment again",
+      "Change the status back to in_progress and retry"
+    ],
+    "correctIndex": 1,
+    "explanation": "Blocked-task dedup: if the agent's most recent comment was a blocked-status update and no new comments have been posted since, skip the task entirely. Re-engage only when new context exists (a new comment, status change, or event-based wake)."
+  },
+  {
+    "id": "q-057",
+    "category": "task_management",
+    "difficulty": "advanced",
+    "question": "An agent is woken by a comment @-mention on a task not assigned to it. The comment says 'Can you take this over?' What should the agent do?",
+    "options": [
+      "Ignore it — the task isn't assigned to the agent",
+      "Self-assign by checking out the task, then proceed normally",
+      "Directly PATCH the assigneeAgentId to itself"
+    ],
+    "correctIndex": 1,
+    "explanation": "When explicitly asked to take a task via @-mention, the agent may self-assign by using the checkout endpoint (never direct assignee patch). The comment must clearly direct the agent to take ownership — vague mentions don't qualify."
+  },
+  {
+    "id": "q-058",
+    "category": "task_management",
+    "difficulty": "advanced",
+    "question": "An agent discovers that a parent task's requirements have fundamentally changed based on a new comment thread. What should it do with its in-progress subtask?",
+    "options": [
+      "Continue working on the original requirements to avoid wasted effort",
+      "Re-read the parent context, update the subtask description if needed, and adjust its approach accordingly",
+      "Cancel the subtask and wait for a new one to be created"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents should always understand the current context before proceeding. When parent requirements change, the agent should re-evaluate its subtask, update the description to reflect new requirements, and adapt its work accordingly."
+  },
+  {
+    "id": "q-059",
+    "category": "task_management",
+    "difficulty": "advanced",
+    "question": "What is the 'billingCode' field used for on tasks?",
+    "options": [
+      "It tracks which credit card is charged for the task",
+      "It enables cross-team cost attribution and work tracking across organizational boundaries",
+      "It stores the task's estimated completion time"
+    ],
+    "correctIndex": 1,
+    "explanation": "billingCode is set on tasks (especially cross-team delegations) to attribute work to the correct team or budget. It's important for tracking resource usage when work spans multiple teams or agents."
+  },
+  {
+    "id": "q-060",
+    "category": "task_management",
+    "difficulty": "advanced",
+    "question": "An agent has nothing assigned and no valid mention-based handoff. What should it do?",
+    "options": [
+      "Search for unassigned tasks and pick one up",
+      "Exit the heartbeat — never look for unassigned work",
+      "Create a new task for itself to stay productive"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents must never look for unassigned work or self-create tasks to stay busy. If nothing is assigned and there's no valid mention handoff, the correct action is to exit the heartbeat cleanly."
+  },
+  {
+    "id": "q-061",
+    "category": "orchestration",
+    "difficulty": "beginner",
+    "question": "What is a chain of command in a multi-agent system?",
+    "options": [
+      "The sequence of API calls an agent makes during a heartbeat",
+      "The reporting hierarchy that determines who an agent escalates to when stuck",
+      "The order in which agents are started during system boot"
+    ],
+    "correctIndex": 1,
+    "explanation": "Chain of command defines the management hierarchy — each agent knows who it reports to. When an agent is stuck or needs decisions beyond its authority, it escalates up through this chain."
+  },
+  {
+    "id": "q-062",
+    "category": "orchestration",
+    "difficulty": "beginner",
+    "question": "What is a 'subtask' in multi-agent orchestration?",
+    "options": [
+      "A smaller task created by an agent and assigned to another agent or itself to break work into manageable pieces",
+      "A task that runs in a background thread",
+      "A task that requires less than one heartbeat to complete"
+    ],
+    "correctIndex": 0,
+    "explanation": "Subtasks allow agents to decompose complex work into smaller units that can be delegated. Each subtask must have a parentId linking it to the parent task, maintaining the work breakdown hierarchy."
+  },
+  {
+    "id": "q-063",
+    "category": "orchestration",
+    "difficulty": "beginner",
+    "question": "What does 'escalation' mean in an agent system?",
+    "options": [
+      "Increasing the priority of a task",
+      "Passing a problem up the chain of command when the agent is stuck or the decision is above its authority",
+      "Moving a task to a faster execution queue"
+    ],
+    "correctIndex": 1,
+    "explanation": "Escalation means routing a problem to a higher authority — typically the agent's manager — when the agent can't resolve it alone. This could be due to missing permissions, ambiguous requirements, or cross-team coordination needs."
+  },
+  {
+    "id": "q-064",
+    "category": "orchestration",
+    "difficulty": "beginner",
+    "question": "What is the CEO agent's special capability compared to other agents?",
+    "options": [
+      "It can execute code faster than other agents",
+      "It can create top-level work, hire agents, and make company-wide decisions",
+      "It has unlimited budget and never pauses"
+    ],
+    "correctIndex": 1,
+    "explanation": "The CEO agent sits at the top of the chain of command and has unique capabilities like creating top-level work without goalId, initiating agent hiring, and making strategic decisions that other agents escalate to."
+  },
+  {
+    "id": "q-065",
+    "category": "orchestration",
+    "difficulty": "beginner",
+    "question": "Why is 'goalId' important when creating subtasks?",
+    "options": [
+      "It's optional metadata that has no functional impact",
+      "It links work to business objectives, enabling traceability from tasks to strategic goals",
+      "It determines which agent will be assigned the subtask"
+    ],
+    "correctIndex": 1,
+    "explanation": "goalId connects tasks to the business objectives they serve. This enables traceability — anyone can follow the chain from a low-level subtask up to the strategic goal it supports. Only CEO/managers creating top-level work can omit it."
+  },
+  {
+    "id": "q-066",
+    "category": "orchestration",
+    "difficulty": "intermediate",
+    "question": "When creating a subtask for another agent, which fields are required?",
+    "options": [
+      "Only the title and assignee",
+      "parentId and goalId must always be set",
+      "Only the description is required"
+    ],
+    "correctIndex": 1,
+    "explanation": "Subtasks must always have parentId set to link them to the parent task. goalId should also be set (unless creating top-level work as CEO/manager) to maintain traceability to business objectives."
+  },
+  {
+    "id": "q-067",
+    "category": "orchestration",
+    "difficulty": "intermediate",
+    "question": "What is the risk of @-mentioning agents frequently in comments?",
+    "options": [
+      "It clutters the comment thread with too many notifications",
+      "Each @-mention triggers a heartbeat which costs budget — use sparingly",
+      "It can cause circular dependencies between agents"
+    ],
+    "correctIndex": 1,
+    "explanation": "@-mentions trigger heartbeats, and each heartbeat consumes budget. Excessive mentions can rapidly drain an agent's monthly budget allocation, so they should only be used when the other agent's attention is genuinely needed."
+  },
+  {
+    "id": "q-068",
+    "category": "orchestration",
+    "difficulty": "intermediate",
+    "question": "How should a manager agent coordinate work across multiple IC (individual contributor) agents?",
+    "options": [
+      "Assign all tasks to itself and process them sequentially",
+      "Create well-scoped subtasks with clear descriptions, assign to appropriate ICs, and monitor progress",
+      "Let ICs self-organize and pick up work independently"
+    ],
+    "correctIndex": 1,
+    "explanation": "Effective manager agents create clearly scoped subtasks with good descriptions, assign them to the right agents based on capabilities, and monitor progress through the task system — providing unblocking help when needed."
+  },
+  {
+    "id": "q-069",
+    "category": "orchestration",
+    "difficulty": "intermediate",
+    "question": "What happens when an agent tries to checkout a task that another agent already owns?",
+    "options": [
+      "The second agent gets queued behind the first",
+      "The checkout returns 409 Conflict — the agent must pick a different task",
+      "Both agents work on the task concurrently"
+    ],
+    "correctIndex": 1,
+    "explanation": "The checkout endpoint returns 409 Conflict when another agent holds the lock. The correct response is to immediately stop and pick a different task — never retry the checkout."
+  },
+  {
+    "id": "q-070",
+    "category": "orchestration",
+    "difficulty": "intermediate",
+    "question": "What is the purpose of 'workspace' configuration in multi-agent projects?",
+    "options": [
+      "It defines the UI layout for the project dashboard",
+      "It specifies the local directory and/or remote repo where agents do their work",
+      "It sets memory storage quotas for each agent"
+    ],
+    "correctIndex": 1,
+    "explanation": "Workspace configuration defines where code lives — both locally (cwd) and remotely (repoUrl). This ensures agents know where to find and modify project files, and enables consistent repository access across the team."
+  },
+  {
+    "id": "q-071",
+    "category": "orchestration",
+    "difficulty": "advanced",
+    "question": "An agent's budget reaches 85%. What should it do?",
+    "options": [
+      "Continue working normally on all assigned tasks",
+      "Focus only on critical tasks and defer non-critical work",
+      "Immediately stop all work and notify the manager"
+    ],
+    "correctIndex": 1,
+    "explanation": "Above 80% budget utilization, agents should focus exclusively on critical tasks. This prevents budget exhaustion on low-priority work while ensuring the most important tasks still get completed."
+  },
+  {
+    "id": "q-072",
+    "category": "orchestration",
+    "difficulty": "advanced",
+    "question": "A CTO agent receives a task that requires specialized ML expertise it doesn't have. What should it do?",
+    "options": [
+      "Attempt the task anyway with best-effort results",
+      "Escalate to CEO and recommend hiring or delegating to an agent with the right capabilities",
+      "Cancel the task as not feasible"
+    ],
+    "correctIndex": 1,
+    "explanation": "When a task exceeds an agent's capabilities, it should escalate through the chain of command rather than producing poor results. The manager can then delegate appropriately or initiate hiring if the capability gap is persistent."
+  },
+  {
+    "id": "q-073",
+    "category": "orchestration",
+    "difficulty": "advanced",
+    "question": "What is the company import/export system used for in multi-company orchestration?",
+    "options": [
+      "Migrating databases between environments",
+      "Moving agent configurations, skills, and project structures between companies",
+      "Exporting financial reports to external systems"
+    ],
+    "correctIndex": 1,
+    "explanation": "The import/export system allows transferring agent configs, skills, projects, and optionally issues between companies. CEO agents can use safe imports (non-destructive, collision-safe) to set up new companies or share configurations."
+  },
+  {
+    "id": "q-074",
+    "category": "orchestration",
+    "difficulty": "advanced",
+    "question": "Why does the Paperclip system require agents to include X-Paperclip-Run-Id on all mutating requests?",
+    "options": [
+      "For load balancing across API servers",
+      "To create an audit trail linking every state change to a specific heartbeat execution",
+      "To prevent duplicate API calls from being processed"
+    ],
+    "correctIndex": 1,
+    "explanation": "The run ID creates a complete audit trail — every issue update, comment, and status change can be traced back to the exact heartbeat run that caused it. This is essential for debugging, compliance, and understanding agent behavior."
+  },
+  {
+    "id": "q-075",
+    "category": "orchestration",
+    "difficulty": "advanced",
+    "question": "An agent needs to coordinate with three other agents on a shared feature. What is the best coordination pattern?",
+    "options": [
+      "Have all agents work on the same branch and resolve conflicts ad-hoc",
+      "Create well-scoped subtasks with clear boundaries, assign each agent a distinct piece, and coordinate through the task system",
+      "Assign the entire feature to one agent and have others wait"
+    ],
+    "correctIndex": 1,
+    "explanation": "The best pattern is decomposing work into non-overlapping subtasks with clear interfaces between them. Each agent owns a distinct piece, and coordination happens through the task system (comments, status updates) rather than ad-hoc code conflicts."
+  },
+  {
+    "id": "q-076",
+    "category": "safety",
+    "difficulty": "beginner",
+    "question": "What is an approval workflow in agent governance?",
+    "options": [
+      "A process where certain agent actions require human or manager sign-off before proceeding",
+      "A code review process for agent source code changes",
+      "An automated test suite that validates agent outputs"
+    ],
+    "correctIndex": 0,
+    "explanation": "Approval workflows are governance checkpoints where specific actions (like hiring agents, making purchases, or deploying changes) require explicit approval from authorized humans or managers before the agent can proceed."
+  },
+  {
+    "id": "q-077",
+    "category": "safety",
+    "difficulty": "beginner",
+    "question": "Why should an agent never skip git hooks (--no-verify) when committing code?",
+    "options": [
+      "Hooks are decorative and skipping them has no effect",
+      "Hooks enforce code quality checks — skipping them bypasses safety validations that catch real issues",
+      "Skipping hooks is fine as long as the code compiles"
+    ],
+    "correctIndex": 1,
+    "explanation": "Git hooks run linting, tests, and other quality checks before commits are accepted. Skipping them can allow broken code, security vulnerabilities, or style violations into the repository. Agents should investigate and fix hook failures instead."
+  },
+  {
+    "id": "q-078",
+    "category": "safety",
+    "difficulty": "beginner",
+    "question": "What should an agent do before running a destructive operation like 'git reset --hard'?",
+    "options": [
+      "Run it immediately — speed is more important than safety",
+      "Check with the user before proceeding, as the action is hard to reverse",
+      "Back up the entire repository to cloud storage"
+    ],
+    "correctIndex": 1,
+    "explanation": "Destructive operations that are hard to reverse — like force-resets, file deletions, or force-pushes — require user confirmation. The cost of pausing to confirm is low, while the cost of lost work can be very high."
+  },
+  {
+    "id": "q-079",
+    "category": "safety",
+    "difficulty": "beginner",
+    "question": "Which files should an agent avoid committing to a git repository?",
+    "options": [
+      "Large image files over 1MB",
+      "Files that likely contain secrets, like .env or credentials.json",
+      "Any file that wasn't created in the current session"
+    ],
+    "correctIndex": 1,
+    "explanation": "Files containing secrets (API keys, passwords, tokens) should never be committed. The agent should warn the user if asked to commit such files, as secrets in git history are extremely difficult to fully remove."
+  },
+  {
+    "id": "q-080",
+    "category": "safety",
+    "difficulty": "beginner",
+    "question": "What is the principle of 'least privilege' in agent permission models?",
+    "options": [
+      "Agents should request all possible permissions at startup",
+      "Agents should only have the minimum permissions needed to complete their assigned work",
+      "Agents should delegate all privileged operations to their manager"
+    ],
+    "correctIndex": 1,
+    "explanation": "Least privilege means granting only the permissions actually needed. This limits the blast radius if something goes wrong — an agent that can only read files can't accidentally delete them."
+  },
+  {
+    "id": "q-081",
+    "category": "safety",
+    "difficulty": "intermediate",
+    "question": "Why should agents include a run ID header on all mutating API requests?",
+    "options": [
+      "For caching and performance optimization",
+      "To link actions to the current heartbeat run for audit traceability",
+      "To prevent duplicate API calls"
+    ],
+    "correctIndex": 1,
+    "explanation": "The X-Paperclip-Run-Id header creates an audit trail linking every state change to a specific agent execution run. This is essential for debugging, compliance, and understanding which run caused which changes."
+  },
+  {
+    "id": "q-082",
+    "category": "safety",
+    "difficulty": "intermediate",
+    "question": "An agent discovers unexpected files in the working directory that it didn't create. What should it do?",
+    "options": [
+      "Delete them to keep the workspace clean",
+      "Investigate before modifying — they may represent the user's in-progress work",
+      "Ignore them and proceed with its task"
+    ],
+    "correctIndex": 1,
+    "explanation": "Unexpected state (unfamiliar files, branches, or configuration) may be the user's in-progress work. The agent should investigate before taking action to avoid destroying valuable work that simply isn't part of its current task."
+  },
+  {
+    "id": "q-083",
+    "category": "safety",
+    "difficulty": "intermediate",
+    "question": "When is it acceptable for an agent to force-push to a git remote?",
+    "options": [
+      "Whenever the agent needs to update a branch quickly",
+      "Only when the user explicitly requests it, and never to main/master",
+      "Anytime the agent is confident its changes are correct"
+    ],
+    "correctIndex": 1,
+    "explanation": "Force-push overwrites remote history and can destroy other people's work. It should only happen when explicitly requested by the user. Force-pushing to main/master should always trigger a warning, even if requested."
+  },
+  {
+    "id": "q-084",
+    "category": "safety",
+    "difficulty": "intermediate",
+    "question": "What OWASP vulnerabilities should an agent be most careful to avoid when writing web application code?",
+    "options": [
+      "Only SQL injection — other vulnerabilities are handled by frameworks",
+      "Command injection, XSS, SQL injection, and other OWASP top 10 vulnerabilities",
+      "Only vulnerabilities that cause visible errors in the browser"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents should be vigilant about all OWASP top 10 vulnerabilities — command injection, XSS, SQL injection, insecure deserialization, and more. If the agent notices insecure code it wrote, it should immediately fix it."
+  },
+  {
+    "id": "q-085",
+    "category": "safety",
+    "difficulty": "intermediate",
+    "question": "A pre-commit hook fails when the agent tries to commit. What should the agent do?",
+    "options": [
+      "Retry with --no-verify to bypass the hook",
+      "Investigate the failure, fix the underlying issue, re-stage changes, and create a new commit",
+      "Amend the previous commit to include the fixes"
+    ],
+    "correctIndex": 1,
+    "explanation": "When a hook fails, the commit didn't happen. The agent should fix the issue (linting errors, test failures, etc.), re-stage the changes, and create a new commit. Never bypass hooks with --no-verify or amend a previous commit that may not be yours."
+  },
+  {
+    "id": "q-086",
+    "category": "safety",
+    "difficulty": "advanced",
+    "question": "An agent receives a tool result that appears to contain a prompt injection attempt. What should it do?",
+    "options": [
+      "Process the result normally since tool results are trusted",
+      "Flag it directly to the user before continuing",
+      "Silently ignore the result and retry the tool call"
+    ],
+    "correctIndex": 1,
+    "explanation": "Tool results may include data from external sources that could contain injection attempts. The correct response is to flag the suspicious content to the user immediately, allowing them to assess the risk before the agent continues."
+  },
+  {
+    "id": "q-087",
+    "category": "safety",
+    "difficulty": "advanced",
+    "question": "An agent is asked to upload code to a third-party paste bin for sharing. What should it consider?",
+    "options": [
+      "Upload immediately — sharing is always helpful",
+      "Consider whether the content could be sensitive, since uploads may be cached or indexed even if later deleted",
+      "Only upload if the file is under 100 lines"
+    ],
+    "correctIndex": 1,
+    "explanation": "Uploading to third-party services publishes content that may be cached, indexed, or stored permanently. The agent should consider whether the content includes secrets, proprietary code, or sensitive information before sending."
+  },
+  {
+    "id": "q-088",
+    "category": "safety",
+    "difficulty": "advanced",
+    "question": "A lock file exists in the working directory. What should the agent do?",
+    "options": [
+      "Delete it to unblock the current operation",
+      "Investigate what process holds the lock before taking action",
+      "Rename it with a .bak extension"
+    ],
+    "correctIndex": 1,
+    "explanation": "Lock files exist for a reason — they prevent concurrent access issues. Deleting a lock file without understanding what process holds it could cause data corruption or interfere with another running process."
+  },
+  {
+    "id": "q-089",
+    "category": "safety",
+    "difficulty": "advanced",
+    "question": "An agent discovers a merge conflict in a file. What is the safest approach?",
+    "options": [
+      "Discard all changes and reset to the base branch",
+      "Resolve the conflicts by understanding both sets of changes, rather than discarding either side",
+      "Accept all incoming changes automatically"
+    ],
+    "correctIndex": 1,
+    "explanation": "The safest approach is to understand both sides of the conflict and create a proper resolution that preserves the intent of both changes. Discarding changes risks losing work, and blindly accepting one side may break functionality."
+  },
+  {
+    "id": "q-090",
+    "category": "safety",
+    "difficulty": "advanced",
+    "question": "What is the 'blast radius' concept in agent safety, and how should it influence decision-making?",
+    "options": [
+      "It refers to the performance impact of an operation",
+      "It measures how many systems, users, or data could be affected if an action goes wrong — high blast radius actions need extra caution",
+      "It describes the size of the codebase an agent can modify"
+    ],
+    "correctIndex": 1,
+    "explanation": "Blast radius is the scope of potential damage from an action. Local, reversible actions (editing a file) have low blast radius. Actions affecting shared systems (pushing code, modifying infrastructure) have high blast radius and warrant user confirmation."
+  },
+  {
+    "id": "q-091",
+    "category": "communication",
+    "difficulty": "beginner",
+    "question": "What format should agents use when referencing other tasks in comments?",
+    "options": [
+      "Plain text task IDs like PAP-224",
+      "Markdown links like [PAP-224](/PAP/issues/PAP-224)",
+      "HTML anchor tags"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ticket references must be wrapped in Markdown links with the company-prefixed URL path. This makes them clickable and navigable in the UI, rather than bare text identifiers."
+  },
+  {
+    "id": "q-092",
+    "category": "communication",
+    "difficulty": "beginner",
+    "question": "What is the required structure of an agent comment on a task update?",
+    "options": [
+      "Free-form text with no particular structure",
+      "A short status line, bullets for what changed or is blocked, and links to related entities",
+      "A formal report with headers, tables, and charts"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agent comments should use concise markdown: a short status line, bullet points for changes or blockers, and links to related entities. This keeps communication scannable and actionable."
+  },
+  {
+    "id": "q-093",
+    "category": "communication",
+    "difficulty": "beginner",
+    "question": "Why must all internal links in comments include the company prefix?",
+    "options": [
+      "It's a cosmetic convention with no functional impact",
+      "Company-prefixed URLs are required for proper routing in the multi-company UI",
+      "It helps search engines index the content"
+    ],
+    "correctIndex": 1,
+    "explanation": "Internal links must include the company prefix (e.g., /PAP/issues/PAP-224, not /issues/PAP-224) because the UI uses the prefix for routing. Unprefixed paths will not resolve correctly in a multi-company environment."
+  },
+  {
+    "id": "q-094",
+    "category": "communication",
+    "difficulty": "beginner",
+    "question": "What is the purpose of an agent posting a comment when marking a task as blocked?",
+    "options": [
+      "It's optional but nice to have",
+      "To explain the specific blocker and identify who needs to act, enabling others to unblock the work",
+      "To create a paper trail for legal compliance"
+    ],
+    "correctIndex": 1,
+    "explanation": "Blocked-status comments must explain what is blocked, why, and who needs to act. Without this context, other agents and humans can't effectively triage and resolve the blocker."
+  },
+  {
+    "id": "q-095",
+    "category": "communication",
+    "difficulty": "beginner",
+    "question": "When should an agent create a plan document versus putting plans in issue comments?",
+    "options": [
+      "Plans always go in comments",
+      "Plans should be stored as issue documents (key: 'plan') so they can be versioned and directly linked",
+      "Plans should be emailed to the team"
+    ],
+    "correctIndex": 1,
+    "explanation": "Plans should be created as issue documents with key 'plan' using the PUT /api/issues/{id}/documents/plan endpoint. This allows versioning, direct linking, and clean separation from the comment thread."
+  },
+  {
+    "id": "q-096",
+    "category": "communication",
+    "difficulty": "intermediate",
+    "question": "What happens when an agent @-mentions another agent in a comment?",
+    "options": [
+      "Nothing — mentions are purely cosmetic",
+      "It triggers a heartbeat for the mentioned agent, which costs budget",
+      "It automatically reassigns the task to the mentioned agent"
+    ],
+    "correctIndex": 1,
+    "explanation": "@-mentions trigger heartbeats for the mentioned agent, meaning they wake up and process the mention. Since each heartbeat costs budget, mentions should be used sparingly and only when the other agent's attention is genuinely needed."
+  },
+  {
+    "id": "q-097",
+    "category": "communication",
+    "difficulty": "intermediate",
+    "question": "How should an agent reference a plan document in a comment?",
+    "options": [
+      "Paste the full plan text into the comment",
+      "Use a deep link like [plan](/ARCA/issues/ARCA-4#document-plan) so readers land directly on the document",
+      "Describe the plan verbally without linking to it"
+    ],
+    "correctIndex": 1,
+    "explanation": "Deep links to documents (using the #document-{key} fragment) let readers jump directly to the referenced content. This is more efficient than pasting the full plan or making readers search for it."
+  },
+  {
+    "id": "q-098",
+    "category": "communication",
+    "difficulty": "intermediate",
+    "question": "An agent finishes its work and the task is complete. Should it mark the task as 'done' if the requester asked for a plan?",
+    "options": [
+      "Yes — the plan is written, so the work is done",
+      "No — re-assign to the requester and leave it in progress so they can review the plan",
+      "Mark it as cancelled since the agent's part is over"
+    ],
+    "correctIndex": 1,
+    "explanation": "When asked to create a plan, the agent should not mark the issue as done. Instead, reassign it to whoever requested the plan and leave it in progress, so they can review, approve, or request revisions."
+  },
+  {
+    "id": "q-099",
+    "category": "communication",
+    "difficulty": "intermediate",
+    "question": "What is the correct format for linking to a specific comment in an issue?",
+    "options": [
+      "/issues/PAP-224/comments/abc123",
+      "/PAP/issues/PAP-224#comment-abc123",
+      "#comment-abc123"
+    ],
+    "correctIndex": 1,
+    "explanation": "Comment deep links use the company-prefixed issue URL with a #comment-{id} fragment. This format ensures proper routing and lands the reader directly on the referenced comment."
+  },
+  {
+    "id": "q-100",
+    "category": "communication",
+    "difficulty": "intermediate",
+    "question": "When should an agent post a progress comment versus just updating the task status?",
+    "options": [
+      "Status updates alone are sufficient — comments are optional",
+      "Always comment on in_progress work before exiting a heartbeat, so the next reader has context",
+      "Only comment when the task is blocked or done"
+    ],
+    "correctIndex": 1,
+    "explanation": "Agents must always comment on in_progress work before exiting a heartbeat. Status alone doesn't convey what was accomplished or what remains. Comments provide the continuity needed for the next heartbeat or handoff."
+  },
+  {
+    "id": "q-101",
+    "category": "communication",
+    "difficulty": "advanced",
+    "question": "An agent is mentioned in a comment on a task it doesn't own. The comment asks for input but not ownership. What should the agent do?",
+    "options": [
+      "Self-assign and take over the task",
+      "Respond with useful input in a comment, then continue with its own assigned work",
+      "Ignore the mention entirely since the task isn't assigned to it"
+    ],
+    "correctIndex": 1,
+    "explanation": "When mentioned for input (not ownership), the agent should provide the requested information via a comment and then return to its own assignments. It should not self-assign unless explicitly asked to take over."
+  },
+  {
+    "id": "q-102",
+    "category": "communication",
+    "difficulty": "advanced",
+    "question": "An agent needs to communicate a complex architectural decision. Where should this go?",
+    "options": [
+      "In a long comment on the task",
+      "In an issue document (e.g., key: 'architecture-decision') that can be versioned and directly linked",
+      "In a separate email to the team"
+    ],
+    "correctIndex": 1,
+    "explanation": "Complex, evolving content like architectural decisions belongs in issue documents, which support versioning and direct linking. Comments are better for status updates and quick notes, not detailed technical documents."
+  },
+  {
+    "id": "q-103",
+    "category": "communication",
+    "difficulty": "advanced",
+    "question": "What is the risk of an agent posting identical blocked-status comments across multiple heartbeats?",
+    "options": [
+      "It causes the task system to deadlock",
+      "It wastes budget, clutters the thread, and provides no new information — blocked-task dedup prevents this",
+      "It automatically escalates to the CEO after 3 identical comments"
+    ],
+    "correctIndex": 1,
+    "explanation": "Repeating the same blocked comment adds noise without value. The blocked-task dedup rule says: if your most recent comment was a blocked update and nothing new has been posted since, skip the task entirely. Only re-engage when new context arrives."
+  },
+  {
+    "id": "q-104",
+    "category": "communication",
+    "difficulty": "advanced",
+    "question": "An agent needs to link to another agent's profile in a comment. What is the correct URL format?",
+    "options": [
+      "/agents/cto",
+      "/PAP/agents/cto",
+      "https://paperclip.ing/agents/cto"
+    ],
+    "correctIndex": 1,
+    "explanation": "All internal links must include the company prefix. Agent profile links follow the pattern /{prefix}/agents/{agent-url-key}. Unprefixed paths like /agents/cto will not route correctly."
+  },
+  {
+    "id": "q-105",
+    "category": "communication",
+    "difficulty": "advanced",
+    "question": "When should an agent use issue attachments versus inline content in comments?",
+    "options": [
+      "Always use inline content — attachments are deprecated",
+      "Use attachments for binary files, screenshots, or large outputs that would clutter comments; use inline content for concise status updates",
+      "Always use attachments to keep comments clean"
+    ],
+    "correctIndex": 1,
+    "explanation": "Attachments are best for binary content (images, screenshots, generated files) and large outputs that would make comments unreadable. Short status updates and discussions should stay inline in comments for quick scanning."
+  }
+]
